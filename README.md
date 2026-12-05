@@ -13,6 +13,11 @@ Keine Cloud, kein Konto, keine Internetverbindung – alle Daten bleiben auf dem
 - **PDF-Export** – Vektor-PDF (A4/A3), Schüler- oder Lehrersicht, optional Platznummern und Namensliste.
 - **Datensicherung** – alle Daten als Datei exportieren/importieren (z. B. für einen zweiten Computer).
 
+## Online-Version
+
+Ohne Installation im Browser: **https://tobias-ziegler.github.io/sitzplan/**
+Die Seite wird nur ausgeliefert, alle Daten bleiben im Speicher des eigenen Browsers (kein Server, kein Konto). Regelmässig unter *Einstellungen → Daten sichern* exportieren, da Browser-Daten beim Löschen des Verlaufs verloren gehen können.
+
 ## Installation
 
 Die fertigen Installer werden von GitHub Actions gebaut:
