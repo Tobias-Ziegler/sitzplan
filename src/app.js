@@ -1,4 +1,4 @@
-import { store, isApp, invoke, uid, newItem, rowsTemplate, examTemplate, autoWalls } from './store.js';
+import { store, isApp, invoke, uid, newItem, rowsTemplate, lessonTemplate, examTemplate, autoWalls } from './store.js';
 import { ITEM_DEFS, def, shapes, toWorld, center, seats, allSeats, bbox, layoutBounds, fullHeight, numberSeats, fitText } from './geo.js';
 import { planPdf } from './pdf.js';
 import { _t, getLang, setLang } from './i18n.js';
@@ -260,9 +260,11 @@ function renderRooms(m) {
       <h4>${_t('Elemente')}</h4>
       ${['desk1', 'desk2', 'chair', 'wall', 'teacher', 'board', 'door'].map((t) => `<div class="pal-item" data-type="${t}" title="${_t('Ziehen oder klicken')}">${palIcon(t)}<span>${_t(ITEM_DEFS[t].label)}</span></div>`).join('')}
       <h4>${_t('Vorlagen')}</h4>
+      <button class="btn small" data-tpl="lesson">${_t('Standard Unterricht')}</button>
+      <button class="btn small" data-tpl="exam">${_t('Standard Prüfung')}</button>
       <button class="btn small" data-tpl="rows2">${_t('Reihen mit 2er-Tischen')}</button>
       <button class="btn small" data-tpl="rows1">${_t('Reihen mit 1er-Tischen')}</button>
-      <button class="btn small" data-tpl="exam">${_t('Prüfung mit Trennwänden')}</button>
+      <button class="btn small" data-tpl="exam1">${_t('Prüfung in Reihen')}</button>
       <h4>${_t('Werkzeuge')}</h4>
       <button class="btn small" id="autoWalls">${_t('Trennwände automatisch')}</button>
       <button class="btn small" id="splitDesks">${_t('2er → 2× 1er teilen')}</button>
@@ -317,7 +319,7 @@ function renderRooms(m) {
   $$('[data-tpl]', m).forEach((b) => (b.onclick = async () => {
     if (layout.items.length && !(await confirmDlg(_t('Alle Elemente in diesem Layout durch die Vorlage ersetzen?'), _t('Ersetzen')))) return;
     const t = b.dataset.tpl, g = grid();
-    store.change(() => (layout.items = t === 'exam' ? examTemplate(room, { grid: g }) : rowsTemplate(room, { type: t === 'rows1' ? 'desk1' : 'desk2', cols: t === 'rows1' ? 5 : 3, grid: g })));
+    store.change(() => (layout.items = t === 'exam' ? examTemplate(room, { grid: g }) : t === 'lesson' ? lessonTemplate(room, { grid: g }) : t === 'exam1' ? (() => { const it = rowsTemplate(room, { type: 'desk1', cols: 6, rows: 4, grid: g }); return it.concat(autoWalls(it)); })() : rowsTemplate(room, { type: t === 'rows1' ? 'desk1' : 'desk2', cols: t === 'rows1' ? 5 : 3, rows: 4, grid: g })));
   }));
   $('#autoWalls').onclick = () => {
     const w = autoWalls(layout.items);
@@ -364,8 +366,9 @@ function renderRooms(m) {
 async function addRoom() {
   const name = await promptDlg(_t('Neuer Raum'), _t('Name des Raums'), _t('Zimmer {n}', { n: D().rooms.length + 1 }));
   if (!name) return;
-  const room = { id: uid(), name, width: 900, height: 750, layouts: [] };
-  room.layouts.push({ id: uid(), name: _t('Unterricht'), items: rowsTemplate(room, { grid: grid() }) });
+  const room = { id: uid(), name, width: 1000, height: 750, layouts: [] };
+  room.layouts.push({ id: uid(), name: _t('Unterricht'), items: lessonTemplate(room, { grid: grid() }) });
+  room.layouts.push({ id: uid(), name: _t('Prüfung'), items: examTemplate(room, { grid: grid() }) });
   store.change((d) => d.rooms.push(room));
   ui.roomId = room.id; ui.layoutId = null; ui.zoom = null; ui.sel.clear(); render();
 }
@@ -741,7 +744,7 @@ function drawPlan(plan, ctx) {
     const sid = assign[s.key];
     if (!sid) continue;
     const [x, y] = T(s.world);
-    const f = fitText(names.get(sid), s.width - 6, 13, 5);
+    const f = fitText(names.get(sid), s.fitW - 6, 13, 4);
     const lh = f.size * 1.1, y0 = y - ((f.lines.length - 1) * lh) / 2;
     out.push(`<text class="name" x="${r1(x)}" y="${r1(y0)}" font-size="${r1(f.size)}" text-anchor="middle" dominant-baseline="central" fill="#0f172a">${f.lines.map((l, i) => `<tspan x="${r1(x)}" dy="${i ? r1(lh) : 0}">${esc(l)}</tspan>`).join('')}</text>`);
   }

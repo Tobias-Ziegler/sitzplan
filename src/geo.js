@@ -104,7 +104,11 @@ export function seats(item) {
   return d.seats.map((sx, i) => {
     const lx = (sx / d.w) * item.w;
     const ly = item.type === 'chair' ? 14 : item.h / 2;
-    return { key: `${item.id}:${i}`, item, idx: i, local: [lx, ly], world: toWorld(item, [lx, ly]), width: d.seats.length > 1 ? item.w / d.seats.length : item.w };
+    const width = d.seats.length > 1 ? item.w / d.seats.length : item.w;
+    // sichtbare horizontale Breite (Namen stehen immer aufrecht)
+    const a = ((item.rot || 0) * Math.PI) / 180;
+    const fitW = Math.min(width, Math.abs(Math.cos(a)) * width + Math.abs(Math.sin(a)) * item.h);
+    return { key: `${item.id}:${i}`, item, idx: i, local: [lx, ly], world: toWorld(item, [lx, ly]), width, fitW };
   });
 }
 
