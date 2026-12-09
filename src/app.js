@@ -1,6 +1,7 @@
 import { store, isApp, invoke, uid, newItem, rowsTemplate, examTemplate, autoWalls } from './store.js';
 import { ITEM_DEFS, def, shapes, toWorld, center, seats, allSeats, bbox, layoutBounds, fullHeight, numberSeats, fitText } from './geo.js';
 import { planPdf } from './pdf.js';
+import { _t, getLang, setLang } from './i18n.js';
 
 // ======================= Hilfsfunktionen =======================
 const $ = (s, el = document) => el.querySelector(s);
@@ -9,7 +10,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const r1 = (v) => Math.round(v * 10) / 10;
 const D = () => store.data;
 const byId = (arr, id) => arr.find((x) => x.id === id);
-const today = () => new Date().toLocaleDateString('de-CH');
+const today = () => new Date().toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'de-CH');
 const isTyping = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
 
 const ui = {
@@ -53,14 +54,14 @@ function modal({ title, body, buttons = [{ label: 'OK', value: true, primary: tr
     const f = $('input,textarea,select', el); f && f.focus(); f && f.select && f.type === 'text' && f.select();
   });
 }
-async function confirmDlg(text, okLabel = 'Löschen') {
-  const r = await modal({ title: 'Bestätigen', body: `<p>${text}</p>`, buttons: [{ label: 'Abbrechen', value: false }, { label: okLabel, value: true, primary: true }] });
+async function confirmDlg(text, okLabel = _t('Löschen')) {
+  const r = await modal({ title: _t('Bestätigen'), body: `<p>${text}</p>`, buttons: [{ label: _t('Abbrechen'), value: false }, { label: okLabel, value: true, primary: true }] });
   return !!r.value;
 }
 async function promptDlg(title, label, value = '') {
   const r = await modal({
     title, body: `<label>${esc(label)}</label><input type="text" id="pv" value="${esc(value)}">`,
-    buttons: [{ label: 'Abbrechen', value: null }, { label: 'OK', primary: true, value: (el) => $('#pv', el).value.trim() || null }],
+    buttons: [{ label: _t('Abbrechen'), value: null }, { label: 'OK', primary: true, value: (el) => $('#pv', el).value.trim() || null }],
   });
   return r.value;
 }
@@ -101,27 +102,27 @@ function renderClasses(m) {
   const cls = byId(d.classes, ui.classId);
   m.innerHTML = `<div class="view">
     <section class="list-col">
-      <div class="col-head"><h2>Klassen</h2><button class="btn primary small" id="addClass">+ Neu</button></div>
-      <ul class="list">${d.classes.map((c) => `<li data-id="${c.id}" class="${c.id === ui.classId ? 'active' : ''}"><b>${esc(c.name)}</b><small>${c.students.length} Schüler</small></li>`).join('')}</ul>
+      <div class="col-head"><h2>${_t('Klassen')}</h2><button class="btn primary small" id="addClass">${_t('+ Neu')}</button></div>
+      <ul class="list">${d.classes.map((c) => `<li data-id="${c.id}" class="${c.id === ui.classId ? 'active' : ''}"><b>${esc(c.name)}</b><small>${_t('{n} Schüler', { n: c.students.length })}</small></li>`).join('')}</ul>
     </section>
     <section class="detail">${cls ? `
       <div class="detail-head">
         <input type="text" class="title-input" id="className" value="${esc(cls.name)}">
         <span class="spacer"></span>
-        <button class="btn" id="pasteNames">Namen einfügen …</button>
-        <button class="btn" id="importFile">Datei importieren …</button>
+        <button class="btn" id="pasteNames">${_t('Namen einfügen …')}</button>
+        <button class="btn" id="importFile">${_t('Datei importieren …')}</button>
         <button class="btn" id="sortNames">A–Z</button>
-        <button class="btn danger" id="delClass">Klasse löschen</button>
+        <button class="btn danger" id="delClass">${_t('Klasse löschen')}</button>
       </div>
       <div class="scroll" id="studScroll" data-keep-scroll><div class="students">
-        ${cls.students.map((s, i) => `<div class="srow"><span class="nr">${i + 1}</span><input type="text" data-sid="${s.id}" value="${esc(s.name)}"><button class="x" data-del="${s.id}" title="Entfernen">✕</button></div>`).join('')}
-        <div class="srow"><span class="nr">+</span><input type="text" id="newStudent" placeholder="Name eingeben und Enter drücken"></div>
-        <p class="muted" style="margin-top:14px">Tipp: Ganze Listen aus Excel, Word oder der Schulverwaltung mit „Namen einfügen“ übernehmen – ein Name pro Zeile.</p>
-      </div></div>` : `<div class="empty">Noch keine Klasse.<br><br><button class="btn primary" id="addClass2">+ Klasse anlegen</button></div>`}
+        ${cls.students.map((s, i) => `<div class="srow"><span class="nr">${i + 1}</span><input type="text" data-sid="${s.id}" value="${esc(s.name)}"><button class="x" data-del="${s.id}" title="${_t('Entfernen')}">✕</button></div>`).join('')}
+        <div class="srow"><span class="nr">+</span><input type="text" id="newStudent" placeholder="${_t('Name eingeben und Enter drücken')}"></div>
+        <p class="muted" style="margin-top:14px">${_t('Tipp: Ganze Listen aus Excel, Word oder der Schulverwaltung mit „Namen einfügen“ übernehmen – ein Name pro Zeile.')}</p>
+      </div></div>` : `<div class="empty">${_t('Noch keine Klasse.')}<br><br><button class="btn primary" id="addClass2">${_t('+ Klasse anlegen')}</button></div>`}
     </section></div>`;
 
   const addClass = async () => {
-    const name = await promptDlg('Neue Klasse', 'Name der Klasse', '');
+    const name = await promptDlg(_t('Neue Klasse'), _t('Name der Klasse'), '');
     if (!name) return;
     const c = { id: uid(), name, students: [] };
     store.change((d) => d.classes.push(c));
@@ -151,13 +152,13 @@ function renderClasses(m) {
   $('#pasteNames').onclick = () => pasteNames(cls);
   $('#importFile').onclick = async () => {
     try {
-      const txt = await openText('Namensliste (CSV/TXT)', ['csv', 'txt', 'tsv']);
+      const txt = await openText(_t('Namensliste (CSV/TXT)'), ['csv', 'txt', 'tsv']);
       if (txt != null) pasteNames(cls, txt);
-    } catch (e) { toast('Datei konnte nicht gelesen werden: ' + e); }
+    } catch (e) { toast(_t('Datei konnte nicht gelesen werden: ') + e); }
   };
   $('#delClass').onclick = async () => {
     const n = D().plans.filter((p) => p.classId === cls.id).length;
-    if (!(await confirmDlg(`Klasse „${esc(cls.name)}“ mit ${cls.students.length} Schülern löschen?${n ? ` Auch ${n} zugehörige Sitzpläne werden gelöscht.` : ''}`))) return;
+    if (!(await confirmDlg(_t('Klasse „{name}“ mit {n} Schülern löschen?', { name: esc(cls.name), n: cls.students.length }) + (n ? ' ' + _t('Auch {n} zugehörige Sitzpläne werden gelöscht.', { n }) : '')))) return;
     store.change((d) => { d.classes = d.classes.filter((c) => c.id !== cls.id); d.plans = d.plans.filter((p) => p.classId !== cls.id); });
   };
 }
@@ -188,23 +189,23 @@ async function pasteNames(cls, initial = '') {
       const dup = seen.has(n.toLowerCase()); seen.add(n.toLowerCase());
       if (!dup) ok++;
       return `<div class="${dup ? 'dup' : ''}">${esc(n)}</div>`;
-    }).join('') || '<div class="muted">– Vorschau –</div>';
-    $('#pcount', el).textContent = `${ok} neue Namen${names.length - ok ? `, ${names.length - ok} doppelt (übersprungen)` : ''}`;
+    }).join('') || `<div class="muted">${_t('– Vorschau –')}</div>`;
+    $('#pcount', el).textContent = _t('{n} neue Namen', { n: ok }) + (names.length - ok ? _t(', {n} doppelt (übersprungen)', { n: names.length - ok }) : '');
   };
   const r = await modal({
-    title: `Namen einfügen – ${cls.name}`, wide: true,
-    body: `<p class="muted" style="margin:0 0 8px">Ein Name pro Zeile. Spalten (Tab, Semikolon, Komma) werden zu einem Namen verbunden.</p>
+    title: _t('Namen einfügen – {name}', { name: cls.name }), wide: true,
+    body: `<p class="muted" style="margin:0 0 8px">${_t('Ein Name pro Zeile. Spalten (Tab, Semikolon, Komma) werden zu einem Namen verbunden.')}</p>
       <div class="paste-grid"><div><textarea id="ptxt" placeholder="Anna Meier&#10;Ben Schmid&#10;…">${esc(initial)}</textarea></div>
       <div><div class="preview" id="pprev"></div></div></div>
-      <div class="row" style="margin-top:8px"><label class="cb" style="margin:0"><input type="checkbox" id="pswap"> Erste zwei Spalten tauschen (z. B. „Meier; Anna“ → „Anna Meier“)</label><span class="spacer"></span><b id="pcount"></b></div>`,
-    buttons: [{ label: 'Abbrechen', value: null }, { label: 'Übernehmen', primary: true, value: (el) => parseNames($('#ptxt', el).value, $('#pswap', el).checked) }],
+      <div class="row" style="margin-top:8px"><label class="cb" style="margin:0"><input type="checkbox" id="pswap"> ${_t('Erste zwei Spalten tauschen (z. B. „Meier; Anna“ → „Anna Meier“)')}</label><span class="spacer"></span><b id="pcount"></b></div>`,
+    buttons: [{ label: _t('Abbrechen'), value: null }, { label: _t('Übernehmen'), primary: true, value: (el) => parseNames($('#ptxt', el).value, $('#pswap', el).checked) }],
     onOpen: (el) => { $('#ptxt', el).oninput = () => upd(el); $('#pswap', el).onchange = () => upd(el); upd(el); },
   });
   if (!r.value || !r.value.length) return;
   const seen = new Set(existing);
   const add = r.value.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
   store.change(() => cls.students.push(...add.map((name) => ({ id: uid(), name }))));
-  toast(`${add.length} Namen hinzugefügt`);
+  toast(_t('{n} Namen hinzugefügt', { n: add.length }));
 }
 
 // ======================= Räume & Layouts (Editor) =======================
@@ -235,48 +236,48 @@ function renderRooms(m) {
   const d = D();
   const room = curRoom(), layout = curLayout(room);
   if (!room) {
-    m.innerHTML = `<div class="empty">Noch kein Raum.<br><br><button class="btn primary" id="addRoom">+ Raum anlegen</button></div>`;
+    m.innerHTML = `<div class="empty">${_t('Noch kein Raum.')}<br><br><button class="btn primary" id="addRoom">${_t('+ Raum anlegen')}</button></div>`;
     $('#addRoom').onclick = addRoom;
     return;
   }
   for (const id of [...ui.sel]) if (!layout.items.some((i) => i.id === id)) ui.sel.delete(id);
   m.innerHTML = `
   <div class="toolbar">
-    <select id="roomSel" title="Raum wählen">${d.rooms.map((r) => `<option value="${r.id}" ${r.id === room.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
-    <button class="btn small" id="addRoom" title="Neuen Raum anlegen">+ Raum</button>
-    <button class="btn small" id="dupRoom" title="Raum kopieren">Kopieren</button>
-    <button class="btn small danger" id="delRoom">Löschen</button>
+    <select id="roomSel" title="${_t('Raum wählen')}">${d.rooms.map((r) => `<option value="${r.id}" ${r.id === room.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+    <button class="btn small" id="addRoom" title="${_t('Neuen Raum anlegen')}">${_t('+ Raum')}</button>
+    <button class="btn small" id="dupRoom" title="${_t('Raum kopieren')}">${_t('Kopieren')}</button>
+    <button class="btn small danger" id="delRoom">${_t('Löschen')}</button>
     <span style="width:14px"></span>
-    <div class="tabs">${room.layouts.map((l) => `<button class="tab ${l.id === layout.id ? 'active' : ''}" data-layout="${l.id}" title="Doppelklick: umbenennen">${esc(l.name)}</button>`).join('')}
-      <button class="tab" id="addLayout" title="Neues Layout">+ Layout</button></div>
+    <div class="tabs">${room.layouts.map((l) => `<button class="tab ${l.id === layout.id ? 'active' : ''}" data-layout="${l.id}" title="${_t('Doppelklick: umbenennen')}">${esc(l.name)}</button>`).join('')}
+      <button class="tab" id="addLayout" title="${_t('Neues Layout')}">${_t('+ Layout')}</button></div>
     <span class="spacer"></span>
-    <button class="btn small" id="dupLayout">Layout duplizieren</button>
-    <button class="btn small" id="renLayout">Umbenennen</button>
-    <button class="btn small danger" id="delLayout">Layout löschen</button>
+    <button class="btn small" id="dupLayout">${_t('Layout duplizieren')}</button>
+    <button class="btn small" id="renLayout">${_t('Umbenennen')}</button>
+    <button class="btn small danger" id="delLayout">${_t('Layout löschen')}</button>
   </div>
   <div class="editor-body">
     <div class="palette">
-      <h4>Elemente</h4>
-      ${['desk1', 'desk2', 'chair', 'wall', 'teacher', 'board', 'door'].map((t) => `<div class="pal-item" data-type="${t}" title="Ziehen oder klicken">${palIcon(t)}<span>${ITEM_DEFS[t].label}</span></div>`).join('')}
-      <h4>Vorlagen</h4>
-      <button class="btn small" data-tpl="rows2">Reihen mit 2er-Tischen</button>
-      <button class="btn small" data-tpl="rows1">Reihen mit 1er-Tischen</button>
-      <button class="btn small" data-tpl="exam">Prüfung mit Trennwänden</button>
-      <h4>Werkzeuge</h4>
-      <button class="btn small" id="autoWalls">Trennwände automatisch</button>
-      <button class="btn small" id="splitDesks">2er → 2× 1er teilen</button>
-      <h4>Raster</h4>
-      <label class="row" style="gap:6px"><input type="checkbox" id="snapCb" ${d.settings.snap ? 'checked' : ''}> Einrasten</label>
-      <select id="gridSel">${[10, 15, 20, 30, 40, 60].map((g) => `<option value="${g}" ${g === grid() ? 'selected' : ''}>${g} cm${g === 30 ? ' (½ Tisch)' : ''}</option>`).join('')}</select>
+      <h4>${_t('Elemente')}</h4>
+      ${['desk1', 'desk2', 'chair', 'wall', 'teacher', 'board', 'door'].map((t) => `<div class="pal-item" data-type="${t}" title="${_t('Ziehen oder klicken')}">${palIcon(t)}<span>${_t(ITEM_DEFS[t].label)}</span></div>`).join('')}
+      <h4>${_t('Vorlagen')}</h4>
+      <button class="btn small" data-tpl="rows2">${_t('Reihen mit 2er-Tischen')}</button>
+      <button class="btn small" data-tpl="rows1">${_t('Reihen mit 1er-Tischen')}</button>
+      <button class="btn small" data-tpl="exam">${_t('Prüfung mit Trennwänden')}</button>
+      <h4>${_t('Werkzeuge')}</h4>
+      <button class="btn small" id="autoWalls">${_t('Trennwände automatisch')}</button>
+      <button class="btn small" id="splitDesks">${_t('2er → 2× 1er teilen')}</button>
+      <h4>${_t('Raster')}</h4>
+      <label class="row" style="gap:6px"><input type="checkbox" id="snapCb" ${d.settings.snap ? 'checked' : ''}> ${_t('Einrasten')}</label>
+      <select id="gridSel">${[10, 15, 20, 30, 40, 60].map((g) => `<option value="${g}" ${g === grid() ? 'selected' : ''}>${g} cm${g === 30 ? _t(' (½ Tisch)') : ''}</option>`).join('')}</select>
     </div>
     <div class="canvas-wrap" id="canvasWrap" data-keep-scroll><svg id="edSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div class="props" id="props"></div>
   </div>
   <div class="statusbar">
     <button class="btn small" id="zOut">−</button><span id="zLbl" style="width:42px;text-align:center"></span><button class="btn small" id="zIn">+</button>
-    <button class="btn small" id="zFit">Einpassen</button>
+    <button class="btn small" id="zFit">${_t('Einpassen')}</button>
     <span id="stat"></span><span class="spacer"></span>
-    <span>Ziehen = verschieben · <kbd>Shift</kbd>-Klick = Mehrfachauswahl · <kbd>Alt</kbd> = ohne Raster · <kbd>R</kbd> = drehen</span>
+    <span>${_t('Ziehen = verschieben')} · <kbd>Shift</kbd>-${_t('Klick = Mehrfachauswahl')} · <kbd>Alt</kbd> ${_t('= ohne Raster')} · <kbd>R</kbd> ${_t('= drehen')}</span>
   </div>`;
 
   $('#roomSel').onchange = (e) => { ui.roomId = e.target.value; ui.layoutId = null; ui.sel.clear(); ui.zoom = null; render(); };
@@ -289,7 +290,7 @@ function renderRooms(m) {
   };
   $('#delRoom').onclick = async () => {
     const n = d.plans.filter((p) => p.roomId === room.id).length;
-    if (!(await confirmDlg(`Raum „${esc(room.name)}“ mit allen Layouts löschen?${n ? ` Auch ${n} Sitzpläne in diesem Raum werden gelöscht.` : ''}`))) return;
+    if (!(await confirmDlg(_t('Raum „{name}“ mit allen Layouts löschen?', { name: esc(room.name) }) + (n ? ' ' + _t('Auch {n} Sitzpläne in diesem Raum werden gelöscht.', { n }) : '')))) return;
     store.change((d) => { d.rooms = d.rooms.filter((r) => r.id !== room.id); d.plans = d.plans.filter((p) => p.roomId !== room.id); });
   };
   $$('[data-layout]', m).forEach((b) => {
@@ -297,7 +298,7 @@ function renderRooms(m) {
     b.ondblclick = () => renameLayout(byId(room.layouts, b.dataset.layout));
   });
   $('#addLayout').onclick = async () => {
-    const name = await promptDlg('Neues Layout', 'Name (z. B. Prüfung, Gruppenarbeit)', 'Layout ' + (room.layouts.length + 1));
+    const name = await promptDlg(_t('Neues Layout'), _t('Name (z. B. Prüfung, Gruppenarbeit)'), _t('Layout {n}', { n: room.layouts.length + 1 }));
     if (!name) return;
     const l = { id: uid(), name, items: [] };
     store.change(() => room.layouts.push(l)); ui.layoutId = l.id; render();
@@ -308,24 +309,24 @@ function renderRooms(m) {
   };
   $('#renLayout').onclick = () => renameLayout(layout);
   $('#delLayout').onclick = async () => {
-    if (room.layouts.length < 2) return toast('Ein Raum braucht mindestens ein Layout.');
+    if (room.layouts.length < 2) return toast(_t('Ein Raum braucht mindestens ein Layout.'));
     const n = d.plans.filter((p) => p.layoutId === layout.id).length;
-    if (!(await confirmDlg(`Layout „${esc(layout.name)}“ löschen?${n ? ` Auch ${n} Sitzpläne mit diesem Layout werden gelöscht.` : ''}`))) return;
+    if (!(await confirmDlg(_t('Layout „{name}“ löschen?', { name: esc(layout.name) }) + (n ? ' ' + _t('Auch {n} Sitzpläne mit diesem Layout werden gelöscht.', { n }) : '')))) return;
     store.change((d) => { room.layouts = room.layouts.filter((l) => l !== layout); d.plans = d.plans.filter((p) => p.layoutId !== layout.id); });
   };
   $$('[data-tpl]', m).forEach((b) => (b.onclick = async () => {
-    if (layout.items.length && !(await confirmDlg('Alle Elemente in diesem Layout durch die Vorlage ersetzen?', 'Ersetzen'))) return;
+    if (layout.items.length && !(await confirmDlg(_t('Alle Elemente in diesem Layout durch die Vorlage ersetzen?'), _t('Ersetzen')))) return;
     const t = b.dataset.tpl, g = grid();
     store.change(() => (layout.items = t === 'exam' ? examTemplate(room, { grid: g }) : rowsTemplate(room, { type: t === 'rows1' ? 'desk1' : 'desk2', cols: t === 'rows1' ? 5 : 3, grid: g })));
   }));
   $('#autoWalls').onclick = () => {
     const w = autoWalls(layout.items);
-    if (!w.length) return toast('Keine passenden Tischreihen gefunden (Tische müssen nebeneinander stehen).');
-    store.change(() => layout.items.push(...w)); toast(`${w.length} Trennwände eingefügt`);
+    if (!w.length) return toast(_t('Keine passenden Tischreihen gefunden (Tische müssen nebeneinander stehen).'));
+    store.change(() => layout.items.push(...w)); toast(_t('{n} Trennwände eingefügt', { n: w.length }));
   };
   $('#splitDesks').onclick = () => {
     const targets = layout.items.filter((i) => i.type === 'desk2' && (!ui.sel.size || ui.sel.has(i.id)));
-    if (!targets.length) return toast('Keine 2er-Tische (in der Auswahl) gefunden.');
+    if (!targets.length) return toast(_t('Keine 2er-Tische (in der Auswahl) gefunden.'));
     store.change(() => {
       for (const t of targets) {
         const a = newItem('desk1', 0, 0, { rot: t.rot, chairs: t.chairs }), b = newItem('desk1', 0, 0, { rot: t.rot, chairs: t.chairs });
@@ -361,15 +362,15 @@ function renderRooms(m) {
 }
 
 async function addRoom() {
-  const name = await promptDlg('Neuer Raum', 'Name des Raums', 'Zimmer ' + (D().rooms.length + 1));
+  const name = await promptDlg(_t('Neuer Raum'), _t('Name des Raums'), _t('Zimmer {n}', { n: D().rooms.length + 1 }));
   if (!name) return;
   const room = { id: uid(), name, width: 900, height: 750, layouts: [] };
-  room.layouts.push({ id: uid(), name: 'Unterricht', items: rowsTemplate(room, { grid: grid() }) });
+  room.layouts.push({ id: uid(), name: _t('Unterricht'), items: rowsTemplate(room, { grid: grid() }) });
   store.change((d) => d.rooms.push(room));
   ui.roomId = room.id; ui.layoutId = null; ui.zoom = null; ui.sel.clear(); render();
 }
 async function renameLayout(l) {
-  const name = await promptDlg('Layout umbenennen', 'Name', l.name);
+  const name = await promptDlg(_t('Layout umbenennen'), 'Name', l.name);
   if (name) store.change(() => (l.name = name));
 }
 
@@ -399,9 +400,9 @@ function drawEditor() {
     const fh = fullHeight(it), p = 4 / z;
     let s = `<rect x="${-p}" y="${-p}" width="${it.w + 2 * p}" height="${fh + 2 * p}" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (it === single) {
-      s += `<line x1="${it.w / 2}" y1="${-p}" x2="${it.w / 2}" y2="${-p - 22 / z}" stroke="#2563eb" vector-effect="non-scaling-stroke"/><circle data-handle="rot" cx="${it.w / 2}" cy="${-p - 22 / z}" r="${hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Drehen</title></circle>`;
-      if (it.type === 'wall') for (const [k, x] of [['end0', 0], ['end1', it.w]]) s += `<rect data-handle="${k}" x="${x - hs}" y="${it.h / 2 - hs}" width="${2 * hs}" height="${2 * hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Länge/Richtung ziehen</title></rect>`;
-      else if (def(it).resizable) s += `<rect data-handle="resize" x="${it.w - hs}" y="${it.h / 2 - hs}" width="${2 * hs}" height="${2 * hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>Breite ziehen</title></rect>`;
+      s += `<line x1="${it.w / 2}" y1="${-p}" x2="${it.w / 2}" y2="${-p - 22 / z}" stroke="#2563eb" vector-effect="non-scaling-stroke"/><circle data-handle="rot" cx="${it.w / 2}" cy="${-p - 22 / z}" r="${hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>${_t('Drehen')}</title></circle>`;
+      if (it.type === 'wall') for (const [k, x] of [['end0', 0], ['end1', it.w]]) s += `<rect data-handle="${k}" x="${x - hs}" y="${it.h / 2 - hs}" width="${2 * hs}" height="${2 * hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>${_t('Länge/Richtung ziehen')}</title></rect>`;
+      else if (def(it).resizable) s += `<rect data-handle="resize" x="${it.w - hs}" y="${it.h / 2 - hs}" width="${2 * hs}" height="${2 * hs}" fill="#fff" stroke="#2563eb" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>${_t('Breite ziehen')}</title></rect>`;
     }
     parts.push(`<g transform="${itemTransform(it)}">${s}</g>`);
   }
@@ -412,7 +413,7 @@ function drawEditor() {
   svg.innerHTML = parts.join('');
   $('#zLbl').textContent = Math.round(z * 100) + '%';
   const nSeats = allSeats(layout).length;
-  $('#stat').textContent = `${nSeats} Plätze · ${layout.items.filter((i) => i.type === 'wall').length} Trennwände`;
+  $('#stat').textContent = _t('{n} Plätze · {w} Trennwände', { n: nSeats, w: layout.items.filter((i) => i.type === 'wall').length });
   if (!drag) renderProps(room, layout);
 }
 
@@ -538,13 +539,13 @@ function renderProps(room, layout) {
   const sel = layout.items.filter((i) => ui.sel.has(i.id));
   const num = (id, label, v, step = 1) => `<div><label>${label}</label><input type="number" id="${id}" value="${r1(v)}" step="${step}"></div>`;
   if (!sel.length) {
-    el.innerHTML = `<h4>Raum</h4>
-      <label>Name</label><input type="text" id="pRoomName" value="${esc(room.name)}">
-      <div class="grid2">${num('pRoomW', 'Breite (cm)', room.width, 10)}${num('pRoomH', 'Tiefe (cm)', room.height, 10)}</div>
-      <h4 style="margin-top:18px">Layout</h4>
-      <label>Name</label><input type="text" id="pLayName" value="${esc(layout.name)}">
-      <p class="muted">${allSeats(layout).length} Plätze, ${layout.items.length} Elemente</p>
-      <div class="hint"><b>Tipps</b><br>Element aus der Palette ziehen oder anklicken.<br>Rahmen aufziehen = mehrere wählen.<br><kbd>R</kbd> 90° drehen, <kbd>Shift</kbd>+<kbd>R</kbd> 15°<br><kbd>Strg</kbd>+<kbd>D</kbd> duplizieren<br><kbd>Entf</kbd> löschen<br>Pfeiltasten = verschieben<br><kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig<br><kbd>Strg</kbd>+Mausrad = Zoom</div>`;
+    el.innerHTML = `<h4>${_t('Raum')}</h4>
+      <label>${_t('Name')}</label><input type="text" id="pRoomName" value="${esc(room.name)}">
+      <div class="grid2">${num('pRoomW', _t('Breite (cm)'), room.width, 10)}${num('pRoomH', _t('Tiefe (cm)'), room.height, 10)}</div>
+      <h4 style="margin-top:18px">${_t('Layout')}</h4>
+      <label>${_t('Name')}</label><input type="text" id="pLayName" value="${esc(layout.name)}">
+      <p class="muted">${_t('{n} Plätze, {m} Elemente', { n: allSeats(layout).length, m: layout.items.length })}</p>
+      <div class="hint">${_t('TIPPS_HTML')}</div>`;
     $('#pRoomName').onchange = (e) => store.change(() => (room.name = e.target.value.trim() || room.name));
     $('#pRoomW').onchange = (e) => store.change(() => (room.width = Math.max(200, +e.target.value || room.width)));
     $('#pRoomH').onchange = (e) => store.change(() => (room.height = Math.max(200, +e.target.value || room.height)));
@@ -552,15 +553,15 @@ function renderProps(room, layout) {
     return;
   }
   const desks = sel.filter((i) => def(i).chairs);
-  const btns = `<div class="btns"><button class="btn small" id="pRot">↻ 90°</button><button class="btn small" id="pDup">Duplizieren</button><button class="btn small danger" id="pDel">Löschen</button></div>`;
+  const btns = `<div class="btns"><button class="btn small" id="pRot">↻ 90°</button><button class="btn small" id="pDup">${_t('Duplizieren')}</button><button class="btn small danger" id="pDel">${_t('Löschen')}</button></div>`;
   if (sel.length === 1) {
     const it = sel[0], d = def(it);
-    el.innerHTML = `<h4>${d.label}</h4>
-      <div class="grid2">${num('pX', 'X (cm)', it.x)}${num('pY', 'Y (cm)', it.y)}</div>
-      ${num('pRotV', 'Drehung (°)', it.rot || 0, 15)}
-      ${d.resizable ? `<div class="grid2">${num('pW', it.type === 'wall' ? 'Länge (cm)' : 'Breite (cm)', it.w, 10)}${it.type === 'wall' ? '' : num('pH', 'Tiefe (cm)', it.h, 5)}</div>` : ''}
-      ${d.seats && it.type !== 'chair' ? `<label>Beschriftung (optional)</label><input type="text" id="pLabel" value="${esc(it.label || '')}" placeholder="z. B. A1">` : ''}
-      ${d.chairs ? `<label class="row" style="gap:6px;color:var(--tx);font-size:13px;margin-top:10px"><input type="checkbox" id="pChairs" ${it.chairs !== false ? 'checked' : ''}> Stühle anzeigen</label>` : ''}
+    el.innerHTML = `<h4>${_t(d.label)}</h4>
+      <div class="grid2">${num('pX', _t('X (cm)'), it.x)}${num('pY', _t('Y (cm)'), it.y)}</div>
+      ${num('pRotV', _t('Drehung (°)'), it.rot || 0, 15)}
+      ${d.resizable ? `<div class="grid2">${num('pW', it.type === 'wall' ? _t('Länge (cm)') : _t('Breite (cm)'), it.w, 10)}${it.type === 'wall' ? '' : num('pH', _t('Tiefe (cm)'), it.h, 5)}</div>` : ''}
+      ${d.seats && it.type !== 'chair' ? `<label>${_t('Beschriftung (optional)')}</label><input type="text" id="pLabel" value="${esc(it.label || '')}" placeholder="${_t('z. B. A1')}">` : ''}
+      ${d.chairs ? `<label class="row" style="gap:6px;color:var(--tx);font-size:13px;margin-top:10px"><input type="checkbox" id="pChairs" ${it.chairs !== false ? 'checked' : ''}> ${_t('Stühle anzeigen')}</label>` : ''}
       ${btns}`;
     const set = (fn) => store.change(fn);
     $('#pX').onchange = (e) => set(() => (it.x = +e.target.value));
@@ -570,9 +571,9 @@ function renderProps(room, layout) {
     $('#pH') && ($('#pH').onchange = (e) => set(() => { const c = center(it); it.h = Math.max(5, +e.target.value); it.y = c[1] - it.h / 2; }));
     $('#pLabel') && ($('#pLabel').onchange = (e) => set(() => (it.label = e.target.value.trim())));
   } else {
-    el.innerHTML = `<h4>${sel.length} Elemente gewählt</h4>
-      ${desks.length ? `<label class="row" style="gap:6px;color:var(--tx);font-size:13px;margin-top:10px"><input type="checkbox" id="pChairs" ${desks.every((i) => i.chairs !== false) ? 'checked' : ''}> Stühle anzeigen</label>` : ''}
-      ${btns}<p class="muted" style="margin-top:12px">Verschieben: eines der gewählten Elemente ziehen.</p>`;
+    el.innerHTML = `<h4>${_t('{n} Elemente gewählt', { n: sel.length })}</h4>
+      ${desks.length ? `<label class="row" style="gap:6px;color:var(--tx);font-size:13px;margin-top:10px"><input type="checkbox" id="pChairs" ${desks.every((i) => i.chairs !== false) ? 'checked' : ''}> ${_t('Stühle anzeigen')}</label>` : ''}
+      ${btns}<p class="muted" style="margin-top:12px">${_t('Verschieben: eines der gewählten Elemente ziehen.')}</p>`;
   }
   $('#pChairs') && ($('#pChairs').onchange = (e) => store.change(() => desks.forEach((i) => (i.chairs = e.target.checked))));
   $('#pRot').onclick = () => rotateSel(layout, 90);
@@ -630,16 +631,16 @@ function planCtx(plan) {
 
 async function newPlanDlg() {
   const d = D();
-  if (!d.classes.length || !d.rooms.length) return toast('Zuerst eine Klasse und einen Raum anlegen.');
+  if (!d.classes.length || !d.rooms.length) return toast(_t('Zuerst eine Klasse und einen Raum anlegen.'));
   const layoutOpts = (roomId) => byId(d.rooms, roomId).layouts.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
   const r = await modal({
-    title: 'Neuer Sitzplan',
-    body: `<label>Name</label><input type="text" id="nName" value="Sitzplan ${today()}">
-      <label>Klasse</label><select id="nCls">${d.classes.map((c) => `<option value="${c.id}" ${c.id === ui.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-      <div class="paste-grid"><div><label>Raum</label><select id="nRoom">${d.rooms.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>
-      <div><label>Layout</label><select id="nLay">${layoutOpts(d.rooms[0].id)}</select></div></div>`,
+    title: _t('Neuer Sitzplan'),
+    body: `<label>${_t('Name')}</label><input type="text" id="nName" value="${_t('Sitzplan {d}', { d: today() })}">
+      <label>${_t('Klasse')}</label><select id="nCls">${d.classes.map((c) => `<option value="${c.id}" ${c.id === ui.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <div class="paste-grid"><div><label>${_t('Raum')}</label><select id="nRoom">${d.rooms.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label>${_t('Layout')}</label><select id="nLay">${layoutOpts(d.rooms[0].id)}</select></div></div>`,
     onOpen: (el) => ($('#nRoom', el).onchange = (e) => ($('#nLay', el).innerHTML = layoutOpts(e.target.value))),
-    buttons: [{ label: 'Abbrechen', value: null }, { label: 'Erstellen', primary: true, value: (el) => ({ name: $('#nName', el).value.trim() || 'Sitzplan', classId: $('#nCls', el).value, roomId: $('#nRoom', el).value, layoutId: $('#nLay', el).value }) }],
+    buttons: [{ label: _t('Abbrechen'), value: null }, { label: _t('Erstellen'), primary: true, value: (el) => ({ name: $('#nName', el).value.trim() || 'Sitzplan', classId: $('#nCls', el).value, roomId: $('#nRoom', el).value, layoutId: $('#nLay', el).value }) }],
   });
   if (!r.value) return;
   const p = { id: uid(), ...r.value, assign: {}, created: new Date().toISOString() };
@@ -652,7 +653,7 @@ function renderPlans(m) {
   if (!byId(d.plans, ui.planId)) ui.planId = d.plans[0]?.id || null;
   const plan = byId(d.plans, ui.planId);
   const label = (p) => { const c = planCtx(p); return `${esc(c.cls?.name || '?')} · ${esc(c.room?.name || '?')} / ${esc(c.layout?.name || '?')}`; };
-  let detail = `<div class="empty">Noch kein Sitzplan.<br><br><button class="btn primary" id="newPlan2">+ Sitzplan erstellen</button></div>`;
+  let detail = `<div class="empty">${_t('Noch kein Sitzplan.')}<br><br><button class="btn primary" id="newPlan2">${_t('+ Sitzplan erstellen')}</button></div>`;
   let ctx = null;
   if (plan) {
     ctx = planCtx(plan);
@@ -660,29 +661,29 @@ function renderPlans(m) {
     detail = `
       <div class="detail-head">
         <input type="text" class="title-input" id="planName" value="${esc(plan.name)}">
-        <select id="plCls" title="Klasse">${d.classes.map((c) => `<option value="${c.id}" ${c.id === plan.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-        <select id="plRoom" title="Raum">${d.rooms.map((x) => `<option value="${x.id}" ${x.id === plan.roomId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <select id="plLay" title="Layout">${(ctx.room?.layouts || []).map((l) => `<option value="${l.id}" ${l.id === plan.layoutId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+        <select id="plCls" title="${_t('Klasse')}">${d.classes.map((c) => `<option value="${c.id}" ${c.id === plan.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <select id="plRoom" title="${_t('Raum')}">${d.rooms.map((x) => `<option value="${x.id}" ${x.id === plan.roomId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <select id="plLay" title="${_t('Layout')}">${(ctx.room?.layouts || []).map((l) => `<option value="${l.id}" ${l.id === plan.layoutId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
         <span class="spacer"></span>
-        <button class="btn" id="random">Zufällig verteilen …</button>
-        <button class="btn" id="clear">Leeren</button>
-        <button class="btn" id="view" title="Ansicht umschalten">${ui.teacherView ? 'Lehrersicht' : 'Schülersicht'} ⇅</button>
-        <button class="btn primary" id="pdf">PDF exportieren</button>
+        <button class="btn" id="random">${_t('Zufällig verteilen …')}</button>
+        <button class="btn" id="clear">${_t('Leeren')}</button>
+        <button class="btn" id="view" title="${_t('Ansicht umschalten')}">${ui.teacherView ? _t('Lehrersicht') : _t('Schülersicht')} ⇅</button>
+        <button class="btn primary" id="pdf">${_t('PDF exportieren')}</button>
       </div>
       <div class="plan-body">
         <div class="unplaced" id="unplaced">
-          <h4 style="margin:0 0 8px;font-size:12px;color:var(--g)">NICHT PLATZIERT (${ctx.unplaced.length})</h4>
-          ${ctx.unplaced.map((s) => `<div class="chip ${ui.pick?.sid === s.id ? 'picked' : ''}" data-student="${s.id}" title="${esc(s.name)}">${esc(s.name)}</div>`).join('') || '<p class="muted">Alle Schüler sind platziert.</p>'}
-          <p class="muted" style="font-size:11px;margin-top:14px">Namen auf einen Platz ziehen – oder Name anklicken, dann Platz anklicken. Auf besetzten Platz ziehen = tauschen. Zurück in diese Liste ziehen = entfernen.</p>
-          <p class="muted" style="font-size:11px">${nPlaced} von ${ctx.seatList.length} Plätzen belegt · ${ctx.students.length} Schüler</p>
-          <div class="btns" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn small" id="dupPlan">Duplizieren</button><button class="btn small danger" id="delPlan">Löschen</button></div>
+          <h4 style="margin:0 0 8px;font-size:12px;color:var(--g)">${_t('NICHT PLATZIERT ({n})', { n: ctx.unplaced.length })}</h4>
+          ${ctx.unplaced.map((s) => `<div class="chip ${ui.pick?.sid === s.id ? 'picked' : ''}" data-student="${s.id}" title="${esc(s.name)}">${esc(s.name)}</div>`).join('') || `<p class="muted">${_t('Alle Schüler sind platziert.')}</p>`}
+          <p class="muted" style="font-size:11px;margin-top:14px">${_t('Namen auf einen Platz ziehen – oder Name anklicken, dann Platz anklicken. Auf besetzten Platz ziehen = tauschen. Zurück in diese Liste ziehen = entfernen.')}</p>
+          <p class="muted" style="font-size:11px">${_t('{a} von {b} Plätzen belegt · {n} Schüler', { a: nPlaced, b: ctx.seatList.length, n: ctx.students.length })}</p>
+          <div class="btns" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn small" id="dupPlan">${_t('Duplizieren')}</button><button class="btn small danger" id="delPlan">${_t('Löschen')}</button></div>
         </div>
         <div class="plan-canvas"><svg id="planSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
       </div>`;
   }
   m.innerHTML = `<div class="view">
     <section class="list-col">
-      <div class="col-head"><h2>Sitzpläne</h2><button class="btn primary small" id="newPlan">+ Neu</button></div>
+      <div class="col-head"><h2>${_t('Sitzpläne')}</h2><button class="btn primary small" id="newPlan">${_t('+ Neu')}</button></div>
       <ul class="list">${d.plans.map((p) => `<li data-id="${p.id}" class="${p.id === ui.planId ? 'active' : ''}"><b>${esc(p.name)}</b><small>${label(p)}</small></li>`).join('')}</ul>
     </section>
     <section class="detail">${detail}</section></div>`;
@@ -697,16 +698,16 @@ function renderPlans(m) {
   $('#plRoom').onchange = (e) => store.change((d) => { plan.roomId = e.target.value; plan.layoutId = byId(d.rooms, plan.roomId).layouts[0]?.id; });
   $('#plLay').onchange = (e) => store.change(() => (plan.layoutId = e.target.value));
   $('#view').onclick = () => { ui.teacherView = !ui.teacherView; render(); };
-  $('#clear').onclick = async () => { if (await confirmDlg('Alle Plätze in diesem Sitzplan leeren?', 'Leeren')) store.change(() => (plan.assign = {})); };
+  $('#clear').onclick = async () => { if (await confirmDlg(_t('Alle Plätze in diesem Sitzplan leeren?'), _t('Leeren'))) store.change(() => (plan.assign = {})); };
   $('#random').onclick = () => randomDlg(plan);
   $('#pdf').onclick = () => pdfDlg(plan);
   $('#dupPlan').onclick = () => {
     const c = JSON.parse(JSON.stringify(plan)); c.id = uid(); c.name = plan.name + ' (Kopie)';
     store.change((d) => d.plans.splice(d.plans.indexOf(plan) + 1, 0, c)); ui.planId = c.id; render();
   };
-  $('#delPlan').onclick = async () => { if (await confirmDlg(`Sitzplan „${esc(plan.name)}“ löschen?`)) store.change((d) => (d.plans = d.plans.filter((p) => p !== plan))); };
+  $('#delPlan').onclick = async () => { if (await confirmDlg(_t('Sitzplan „{name}“ löschen?', { name: esc(plan.name) }))) store.change((d) => (d.plans = d.plans.filter((p) => p !== plan))); };
 
-  if (!ctx.layout) { $('#planSvg').outerHTML = '<div class="empty">Raum/Layout fehlt – bitte oben wählen.</div>'; return; }
+  if (!ctx.layout) { $('#planSvg').outerHTML = `<div class="empty">${_t('Raum/Layout fehlt – bitte oben wählen.')}</div>`; return; }
   drawPlan(plan, ctx);
   bindPlanDrag(plan);
 }
@@ -812,12 +813,12 @@ async function randomDlg(plan) {
   const ctx = planCtx(plan);
   const nS = ctx.students.length, nP = ctx.seatList.length;
   const r = await modal({
-    title: 'Zufällig verteilen',
-    body: `<p>${nS} Schüler · ${nP} Plätze${nS > nP ? ` <b style="color:var(--warn)">– ${nS - nP} Schüler haben keinen Platz!</b>` : ''}</p>
-      <label class="cb"><input type="radio" name="rm" value="all" checked> Alle Schüler neu verteilen</label>
-      <label class="cb"><input type="radio" name="rm" value="rest"> Nur nicht platzierte Schüler auf freie Plätze</label>
-      <label class="cb"><input type="checkbox" id="rSpread" checked> Bei freien Plätzen: Lücken gleichmässig verteilen</label>`,
-    buttons: [{ label: 'Abbrechen', value: null }, { label: 'Verteilen', primary: true, value: (el) => ({ mode: $('input[name=rm]:checked', el).value, spread: $('#rSpread', el).checked }) }],
+    title: _t('Zufällig verteilen'),
+    body: `<p>${_t('{s} Schüler · {p} Plätze', { s: nS, p: nP })}${nS > nP ? ` <b style="color:var(--warn)">${_t('– {n} Schüler haben keinen Platz!', { n: nS - nP })}</b>` : ''}</p>
+      <label class="cb"><input type="radio" name="rm" value="all" checked> ${_t('Alle Schüler neu verteilen')}</label>
+      <label class="cb"><input type="radio" name="rm" value="rest"> ${_t('Nur nicht platzierte Schüler auf freie Plätze')}</label>
+      <label class="cb"><input type="checkbox" id="rSpread" checked> ${_t('Bei freien Plätzen: Lücken gleichmässig verteilen')}</label>`,
+    buttons: [{ label: _t('Abbrechen'), value: null }, { label: _t('Verteilen'), primary: true, value: (el) => ({ mode: $('input[name=rm]:checked', el).value, spread: $('#rSpread', el).checked }) }],
   });
   if (!r.value) return;
   store.change(() => {
@@ -837,21 +838,21 @@ async function randomDlg(plan) {
     studs.forEach((s, i) => { if (free[i]) a[free[i].key] = s.id; });
     plan.assign = a;
   });
-  toast('Zufällig verteilt – rückgängig mit Strg+Z');
+  toast(_t('Zufällig verteilt – rückgängig mit Strg+Z'));
 }
 
 async function pdfDlg(plan) {
   const ctx = planCtx(plan);
   const sub = `${ctx.cls?.name || ''} · ${ctx.room?.name || ''} · ${ctx.layout?.name || ''} · ${today()}`;
   const r = await modal({
-    title: 'PDF exportieren',
-    body: `<label>Titel</label><input type="text" id="xT" value="${esc(plan.name)}">
-      <label>Untertitel</label><input type="text" id="xS" value="${esc(sub)}">
-      <div class="paste-grid"><div><label>Papier</label><select id="xP"><option value="a4l">A4 quer</option><option value="a4p">A4 hoch</option><option value="a3l">A3 quer</option></select></div>
-      <div><label>Ansicht</label><select id="xV"><option value="s">Schülersicht (Tafel oben)</option><option value="t" ${ui.teacherView ? 'selected' : ''}>Lehrersicht (Tafel unten)</option></select></div></div>
-      <label class="cb"><input type="checkbox" id="xN"> Platznummern anzeigen</label>
-      <label class="cb"><input type="checkbox" id="xL"> Zusätzliche Seite: Namensliste mit Platznummern</label>`,
-    buttons: [{ label: 'Abbrechen', value: null }, { label: 'PDF speichern', primary: true, value: (el) => ({ title: $('#xT', el).value, subtitle: $('#xS', el).value, paper: $('#xP', el).value, teacherView: $('#xV', el).value === 't', numbers: $('#xN', el).checked, list: $('#xL', el).checked }) }],
+    title: _t('PDF exportieren'),
+    body: `<label>${_t('Titel')}</label><input type="text" id="xT" value="${esc(plan.name)}">
+      <label>${_t('Untertitel')}</label><input type="text" id="xS" value="${esc(sub)}">
+      <div class="paste-grid"><div><label>${_t('Papier')}</label><select id="xP"><option value="a4l">${_t('A4 quer')}</option><option value="a4p">${_t('A4 hoch')}</option><option value="a3l">${_t('A3 quer')}</option></select></div>
+      <div><label>${_t('Ansicht')}</label><select id="xV"><option value="s">${_t('Schülersicht (Tafel oben)')}</option><option value="t" ${ui.teacherView ? 'selected' : ''}>${_t('Lehrersicht (Tafel unten)')}</option></select></div></div>
+      <label class="cb"><input type="checkbox" id="xN"> ${_t('Platznummern anzeigen')}</label>
+      <label class="cb"><input type="checkbox" id="xL"> ${_t('Zusätzliche Seite: Namensliste mit Platznummern')}</label>`,
+    buttons: [{ label: _t('Abbrechen'), value: null }, { label: _t('PDF speichern'), primary: true, value: (el) => ({ title: $('#xT', el).value, subtitle: $('#xS', el).value, paper: $('#xP', el).value, teacherView: $('#xV', el).value === 't', numbers: $('#xN', el).checked, list: $('#xL', el).checked }) }],
   });
   if (!r.value) return;
   const names = new Map();
@@ -860,43 +861,47 @@ async function pdfDlg(plan) {
   try {
     const bytes = planPdf({ ...r.value, room: ctx.room, layout: ctx.layout, names });
     const ok = await saveBytes(safeName(r.value.title) + '.pdf', bytes, 'PDF', 'pdf');
-    if (ok) toast('PDF gespeichert');
-  } catch (e) { console.error(e); toast('Fehler beim Export: ' + e); }
+    if (ok) toast(_t('PDF gespeichert'));
+  } catch (e) { console.error(e); toast(_t('Fehler beim Export: ') + e); }
 }
 
 // ======================= Einstellungen =======================
 async function renderSettings(m) {
   const d = D();
   m.innerHTML = `<div class="scroll"><div class="settings">
-    <h2 style="margin-bottom:14px">Einstellungen</h2>
-    <section><h3>Daten</h3>
-      <p class="muted">Alle Daten werden nur lokal auf diesem Computer gespeichert${isApp ? ':' : ' (Browser-Speicher).'} <br><code id="loc"></code></p>
-      <p>${d.classes.length} Klassen · ${d.classes.reduce((n, c) => n + c.students.length, 0)} Schüler · ${d.rooms.length} Räume · ${d.plans.length} Sitzpläne</p>
-      <div class="row"><button class="btn" id="exp">Daten sichern (Datei exportieren) …</button><button class="btn" id="imp">Daten laden (Datei importieren) …</button></div>
-      <p class="muted" style="font-size:12px">Für einen zweiten Computer: hier exportieren, Datei übertragen (USB-Stick, Mail, …) und dort importieren. Beim Import werden die aktuellen Daten ersetzt.</p>
+    <h2 style="margin-bottom:14px">${_t('Einstellungen')}</h2>
+    <section><h3>${_t('Daten')}</h3>
+      <p class="muted">${_t('Alle Daten werden nur lokal auf diesem Computer gespeichert')}${isApp ? ':' : _t(' (Browser-Speicher).')}${isApp ? ' <br><code id="loc"></code>' : ''}</p>
+      <p>${_t('{c} Klassen · {s} Schüler · {r} Räume · {p} Sitzpläne', { c: d.classes.length, s: d.classes.reduce((n, c) => n + c.students.length, 0), r: d.rooms.length, p: d.plans.length })}</p>
+      <div class="row"><button class="btn" id="exp">${_t('Daten sichern (Datei exportieren) …')}</button><button class="btn" id="imp">${_t('Daten laden (Datei importieren) …')}</button></div>
+      <p class="muted" style="font-size:12px">${_t('Für einen zweiten Computer: hier exportieren, Datei übertragen (USB-Stick, Mail, …) und dort importieren. Beim Import werden die aktuellen Daten ersetzt.')}</p>
     </section>
-    <section><h3>Raster im Raum-Editor</h3>
-      <div class="row"><select id="sGrid">${[10, 15, 20, 30, 40, 60].map((g) => `<option value="${g}" ${g === grid() ? 'selected' : ''}>${g} cm${g === 30 ? ' (½ Tisch)' : ''}</option>`).join('')}</select>
-      <label class="row" style="gap:6px"><input type="checkbox" id="sSnap" ${d.settings.snap ? 'checked' : ''}> Einrasten</label></div>
-      <p class="muted" style="font-size:12px">Masse: 1er-Tisch 60 × 40 cm, 2er-Tisch 120 × 40 cm.</p>
+    <section><h3>Sprache / Language</h3>
+      <select id="sLang"><option value="de" ${getLang() === 'de' ? 'selected' : ''}>Deutsch</option><option value="en" ${getLang() === 'en' ? 'selected' : ''}>English</option></select>
     </section>
-    <section><h3>Über</h3><p>Sitzplan 0.1.0 – offline, ohne Konto, ohne Internetverbindung.</p></section>
+    <section><h3>${_t('Raster im Raum-Editor')}</h3>
+      <div class="row"><select id="sGrid">${[10, 15, 20, 30, 40, 60].map((g) => `<option value="${g}" ${g === grid() ? 'selected' : ''}>${g} cm${g === 30 ? _t(' (½ Tisch)') : ''}</option>`).join('')}</select>
+      <label class="row" style="gap:6px"><input type="checkbox" id="sSnap" ${d.settings.snap ? 'checked' : ''}> ${_t('Einrasten')}</label></div>
+      <p class="muted" style="font-size:12px">${_t('Masse: 1er-Tisch 60 × 40 cm, 2er-Tisch 120 × 40 cm.')}</p>
+    </section>
+    <section><h3>${_t('Über')}</h3><p>${_t('Sitzplan 0.1.0 – offline, ohne Konto, ohne Internetverbindung.')}</p></section>
   </div></div>`;
   if (isApp) invoke('data_location').then((p) => ($('#loc') && ($('#loc').textContent = p))).catch(() => {});
+  $('#sLang').onchange = (e) => { setLang(e.target.value); applyStatic(); render(); };
   $('#sGrid').onchange = (e) => store.change((d) => (d.settings.grid = +e.target.value));
   $('#sSnap').onchange = (e) => store.change((d) => (d.settings.snap = e.target.checked));
   $('#exp').onclick = async () => {
     const bytes = new TextEncoder().encode(JSON.stringify(D(), null, 1));
-    const ok = await saveBytes(`Sitzplan-Daten-${new Date().toISOString().slice(0, 10)}.json`, bytes, 'Sitzplan-Daten', 'json');
-    if (ok) toast('Daten exportiert');
+    const ok = await saveBytes(`Sitzplan-Daten-${new Date().toISOString().slice(0, 10)}.json`, bytes, _t('Sitzplan-Daten'), 'json');
+    if (ok) toast(_t('Daten exportiert'));
   };
   $('#imp').onclick = async () => {
-    const txt = await openText('Sitzplan-Daten', ['json']);
+    const txt = await openText(_t('Sitzplan-Daten'), ['json']);
     if (txt == null) return;
     let data;
-    try { data = JSON.parse(txt); if (!Array.isArray(data.classes) || !Array.isArray(data.rooms)) throw 0; } catch { return toast('Keine gültige Sitzplan-Datei.'); }
-    if (!(await confirmDlg(`Aktuelle Daten durch die Datei ersetzen? (${data.classes.length} Klassen, ${data.rooms.length} Räume, ${(data.plans || []).length} Sitzpläne)`, 'Ersetzen'))) return;
-    store.replaceAll(data); toast('Daten importiert (rückgängig mit Strg+Z)');
+    try { data = JSON.parse(txt); if (!Array.isArray(data.classes) || !Array.isArray(data.rooms)) throw 0; } catch { return toast(_t('Keine gültige Sitzplan-Datei.')); }
+    if (!(await confirmDlg(_t('Aktuelle Daten durch die Datei ersetzen? ({c} Klassen, {r} Räume, {p} Sitzpläne)', { c: data.classes.length, r: data.rooms.length, p: (data.plans || []).length }), _t('Ersetzen')))) return;
+    store.replaceAll(data); toast(_t('Daten importiert (rückgängig mit Strg+Z)'));
   };
 }
 
@@ -904,20 +909,26 @@ async function renderSettings(m) {
 document.addEventListener('keydown', (e) => {
   if (isTyping(e) || $('.backdrop')) return;
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey ? store.redo() : store.undo()) toast(e.shiftKey ? 'Wiederholt' : 'Rückgängig'); return; }
-  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); store.redo() && toast('Wiederholt'); return; }
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey ? store.redo() : store.undo()) toast(e.shiftKey ? _t('Wiederholt') : _t('Rückgängig')); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); store.redo() && toast(_t('Wiederholt')); return; }
   if (ui.view === 'rooms') editorKey(e);
   if (ui.view === 'plans' && e.key === 'Escape' && ui.pick) { ui.pick = null; render(); }
 });
 document.addEventListener('savestatus', () => {
   const el = $('#saveState');
-  el.textContent = store.status === 'gespeichert' ? 'Daten lokal gespeichert' : store.status;
+  el.textContent = store.status === 'gespeichert' ? _t('Daten lokal gespeichert') : _t(store.status);
   el.classList.toggle('err', store.status.startsWith('Fehler'));
 });
 $$('#nav button').forEach((b) => (b.onclick = () => { ui.view = b.dataset.view; ui.sel.clear(); ui.pick = null; render(); }));
 window.addEventListener('resize', () => { if (ui.view === 'plans') render(); });
 document.addEventListener('contextmenu', (e) => { if (!isTyping(e)) e.preventDefault(); });
 
+function applyStatic() {
+  $$('[data-i18n]').forEach((el) => (el.textContent = _t(el.dataset.i18n)));
+  document.title = _t('Sitzplan');
+  document.dispatchEvent(new CustomEvent('savestatus'));
+}
+applyStatic();
 store.onChange(render);
 await store.load();
 render();

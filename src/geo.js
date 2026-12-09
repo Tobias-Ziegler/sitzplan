@@ -1,3 +1,5 @@
+import { _t } from './i18n.js';
+
 // Geometrie & Formen der Raum-Elemente (Einheit: cm). Wird von Editor, Sitzplan und PDF genutzt.
 
 export const ITEM_DEFS = {
@@ -62,11 +64,11 @@ export function shapes(item, paletteName = 'screen') {
       break;
     case 'teacher':
       out.push({ pts: rect(0, 0, w, h), fill: P.teacher[0], stroke: P.teacher[1], sw: 1 });
-      out.push({ text: 'Lehrerpult', x: w / 2, y: h / 2, size: Math.min(14, w / 7), fill: P.text });
+      out.push({ text: _t('Lehrerpult'), x: w / 2, y: h / 2, size: Math.min(14, w / 7), fill: P.text });
       break;
     case 'board':
       out.push({ pts: rect(0, 0, w, h), fill: P.board[0], stroke: P.board[1], sw: 1 });
-      out.push({ text: 'Tafel', x: w / 2, y: h + 14, size: 12, fill: P.text });
+      out.push({ text: _t('Tafel'), x: w / 2, y: h + 14, size: 12, fill: P.text });
       break;
     case 'door': {
       const arc = [[0, 0]];

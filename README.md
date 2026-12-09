@@ -1,5 +1,7 @@
 # Sitzplan
 
+🇬🇧 *Seating Plan – offline app for planning classroom seating (macOS, Windows, browser). Interface available in **German and English** (Settings → Language). Try it online: https://tobias-ziegler.github.io/sitzplan/*
+
 Offline-Programm für **macOS und Windows**, um Sitzordnungen im Klassenzimmer zu planen.
 Keine Cloud, kein Konto, keine Internetverbindung – alle Daten bleiben auf dem eigenen Computer.
 
@@ -11,6 +13,7 @@ Keine Cloud, kein Konto, keine Internetverbindung – alle Daten bleiben auf dem
 - **Vorlagen & Werkzeuge** – Reihen, Prüfungsanordnung, Trennwände automatisch setzen, 2er-Tische teilen.
 - **Sitzpläne** – Schüler per Drag & Drop platzieren und tauschen oder zufällig verteilen (z. B. für Prüfungen).
 - **PDF-Export** – Vektor-PDF (A4/A3), Schüler- oder Lehrersicht, optional Platznummern und Namensliste.
+- **Deutsch & Englisch** – Sprache unter *Einstellungen* umschaltbar (Standard: Systemsprache).
 - **Datensicherung** – alle Daten als Datei exportieren/importieren (z. B. für einen zweiten Computer).
 
 ## Online-Version
@@ -63,6 +66,7 @@ GitHub Actions erstellt einen Release-Entwurf mit den Installern.
 | `src/app.js` | Oberfläche: Klassen, Raum-Editor, Sitzpläne, Einstellungen |
 | `src/geo.js` | Geometrie der Elemente, Sitzplätze, Textbreiten |
 | `src/pdf.js` | Eigener Vektor-PDF-Generator (ohne Bibliotheken) |
+| `src/i18n.js` | Übersetzungen (Deutsch/Englisch) |
 | `src/store.js` | Datenmodell, Speichern, Rückgängig, Vorlagen |
 | `src-tauri/` | Rust/Tauri-Hülle: lokale Datei speichern/laden, Datei-Dialoge |
 
