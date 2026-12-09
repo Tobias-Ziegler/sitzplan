@@ -107,8 +107,12 @@ export function seats(item) {
     const width = d.seats.length > 1 ? item.w / d.seats.length : item.w;
     // sichtbare horizontale Breite (Namen stehen immer aufrecht)
     const a = ((item.rot || 0) * Math.PI) / 180;
-    const fitW = Math.min(width, Math.abs(Math.cos(a)) * width + Math.abs(Math.sin(a)) * item.h);
-    return { key: `${item.id}:${i}`, item, idx: i, local: [lx, ly], world: toWorld(item, [lx, ly]), width, fitW };
+    // Quer gedrehte Tische: Name über Tisch + Stuhl (mehr Platz für aufrechten Text)
+    const side = Math.abs(Math.sin(a)) > 0.7;
+    const fh = item.type === 'chair' ? item.h : fullHeight(item);
+    const fitW = side ? fh : Math.min(width, Math.abs(Math.cos(a)) * width + Math.abs(Math.sin(a)) * item.h);
+    const label = side ? toWorld(item, [lx, fh / 2]) : toWorld(item, [lx, ly]);
+    return { key: `${item.id}:${i}`, item, idx: i, local: [lx, ly], world: toWorld(item, [lx, ly]), label, width, fitW };
   });
 }
 

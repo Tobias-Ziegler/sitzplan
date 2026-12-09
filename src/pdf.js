@@ -131,17 +131,25 @@ export function planPdf(opts) {
   }
 
   const nums = numberSeats(layout);
+  // Einheitliche Schriftgrösse: kleinste passende Grösse aller Namen (mind. 5 pt)
+  const fitOf = (seat, name) => fitText(name, (seat.fitW - 6) * s, 12, 4, true);
+  const sizes = allSeats(layout).filter((st) => names.get(st.key)).map((st) => fitOf(st, names.get(st.key)).size);
+  const uni = Math.max(5, Math.min(12, ...sizes));
   for (const seat of allSeats(layout)) {
-    const [x, y] = T(seat.world);
+    const [x, y] = T(seat.label);
     const name = names.get(seat.key);
     if (opts.numbers) {
       const [nx, ny] = T(toWorld(seat.item, [seat.local[0] - seat.width / 2 + 4, 9]));
       doc.text(String(nums.get(seat.key)), nx, ny, Math.max(4, 6 * s * 1.4), { color: '#888888', align: teacherView ? 'right' : 'left' });
     }
     if (!name) continue;
-    const f = fitText(name, (seat.fitW - 8) * s, 12, 4, true);
+    const f = fitText(name, (seat.fitW - 6) * s, uni, uni, true);
     const lh = f.size * 1.1;
     const y0 = y - ((f.lines.length - 1) * lh) / 2 + f.size * 0.35;
+    // weisses Namensschild hinter dem Text (überdeckt Tisch-/Stuhlkanten)
+    const tw = Math.max(...f.lines.map((l) => textWidth(l, f.size, true))) + 3, th = f.lines.length * lh + 1.5;
+    const bx = x - tw / 2, by = y - th / 2;
+    doc.path([[bx, by], [bx + tw, by], [bx + tw, by + th], [bx, by + th]], { fill: '#ffffff', stroke: null });
     f.lines.forEach((l, i) => doc.text(l, x, y0 + i * lh, f.size, { bold: true, align: 'center' }));
   }
   doc.text(teacherView ? _t('Ansicht: Lehrersicht (Tafel unten)') : _t('Ansicht: Schülersicht (Tafel oben)'), PW - M, PH - 20, 7, { color: '#888888', align: 'right' });
