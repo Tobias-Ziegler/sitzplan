@@ -139,7 +139,7 @@ export function planPdf(opts) {
       doc.text(String(nums.get(seat.key)), nx, ny, Math.max(4, 6 * s * 1.4), { color: '#888888', align: teacherView ? 'right' : 'left' });
     }
     if (!name) continue;
-    const f = fitText(name, (seat.width - 10) * s, 12, 4.5, true);
+    const f = fitText(name, (seat.fitW - 8) * s, 12, 4, true);
     const lh = f.size * 1.1;
     const y0 = y - ((f.lines.length - 1) * lh) / 2 + f.size * 0.35;
     f.lines.forEach((l, i) => doc.text(l, x, y0 + i * lh, f.size, { bold: true, align: 'center' }));

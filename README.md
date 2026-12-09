@@ -10,7 +10,7 @@ Keine Cloud, kein Konto, keine Internetverbindung – alle Daten bleiben auf dem
 - **Klassen & Namenslisten** – Namen aus Excel, Word oder der Schulverwaltung einfügen oder CSV/TXT importieren (ein Name pro Zeile, Spalten werden verbunden).
 - **Räume & Layouts** – beliebig viele Räume, pro Raum mehrere Layouts (z. B. „Unterricht“ und „Prüfung“).
 - **Freier Editor** – 1er- und 2er-Tische (mit Stühlen), einzelne Stühle, frei platzier- und drehbare Trennwände, Lehrerpult, Tafel, Tür. Raster zum Einrasten (Standard 30 cm = ½ Tisch), Mehrfachauswahl, Rückgängig.
-- **Vorlagen & Werkzeuge** – Reihen, Prüfungsanordnung, Trennwände automatisch setzen, 2er-Tische teilen.
+- **Vorlagen & Werkzeuge** – Standard Unterricht (2er-Gruppen mit Gang) und Standard Prüfung (Paare gegenüber mit Trennwand, Reihen versetzt) für jeden neuen Raum; dazu Reihen, Trennwände automatisch setzen, 2er-Tische teilen.
 - **Sitzpläne** – Schüler per Drag & Drop platzieren und tauschen oder zufällig verteilen (z. B. für Prüfungen).
 - **PDF-Export** – Vektor-PDF (A4/A3), Schüler- oder Lehrersicht, optional Platznummern und Namensliste.
 - **Deutsch & Englisch** – Sprache unter *Einstellungen* umschaltbar (Standard: Systemsprache).

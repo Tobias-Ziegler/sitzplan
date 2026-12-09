@@ -23,7 +23,7 @@ const EN = {
   'Noch kein Raum.': 'No room yet.', '+ Raum anlegen': '+ Create room', 'Raum wählen': 'Choose room', 'Neuen Raum anlegen': 'Create new room', '+ Raum': '+ Room',
   'Raum kopieren': 'Copy room', 'Doppelklick: umbenennen': 'Double-click: rename', 'Neues Layout': 'New layout', '+ Layout': '+ Layout',
   'Layout duplizieren': 'Duplicate layout', 'Layout löschen': 'Delete layout', 'Elemente': 'Elements', 'Ziehen oder klicken': 'Drag or click',
-  'Vorlagen': 'Templates', 'Reihen mit 2er-Tischen': 'Rows of double desks', 'Reihen mit 1er-Tischen': 'Rows of single desks', 'Prüfung mit Trennwänden': 'Exam with partitions',
+  'Vorlagen': 'Templates', 'Reihen mit 2er-Tischen': 'Rows of double desks', 'Reihen mit 1er-Tischen': 'Rows of single desks', 'Prüfung mit Trennwänden': 'Exam with partitions', 'Standard Unterricht': 'Standard lesson', 'Standard Prüfung': 'Standard exam', 'Prüfung in Reihen': 'Exam in rows',
   'Werkzeuge': 'Tools', 'Trennwände automatisch': 'Add partitions automatically', '2er → 2× 1er teilen': 'Split double → 2× single',
   'Raster': 'Grid', 'Einrasten': 'Snap to grid', ' (½ Tisch)': ' (½ desk)', 'Einpassen': 'Fit',
   'Ziehen = verschieben': 'Drag = move', 'Klick = Mehrfachauswahl': 'click = multi-select', '= ohne Raster': '= no grid', '= drehen': '= rotate',
