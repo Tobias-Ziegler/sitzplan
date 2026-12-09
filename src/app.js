@@ -1,5 +1,5 @@
 import { store, isApp, invoke, uid, newItem, rowsTemplate, lessonTemplate, examTemplate, autoWalls } from './store.js';
-import { ITEM_DEFS, def, shapes, toWorld, center, seats, allSeats, bbox, layoutBounds, fullHeight, numberSeats, fitText } from './geo.js';
+import { ITEM_DEFS, def, shapes, toWorld, center, seats, allSeats, bbox, layoutBounds, fullHeight, numberSeats, fitText, textWidth } from './geo.js';
 import { planPdf } from './pdf.js';
 import { _t, getLang, setLang } from './i18n.js';
 
@@ -740,12 +740,17 @@ function drawPlan(plan, ctx) {
     const [x, y] = T(toWorld(it, [sh.x, sh.y]));
     out.push(`<text x="${r1(x)}" y="${r1(y)}" font-size="${sh.size}" text-anchor="middle" dominant-baseline="central" fill="${sh.fill}" pointer-events="none">${esc(sh.text)}</text>`);
   }
+  // Einheitliche Schriftgrösse für alle Namen
+  const sizes = ctx.seatList.filter((s) => assign[s.key]).map((s) => fitText(names.get(assign[s.key]), s.fitW - 6, 13, 4).size);
+  const uni = Math.max(5, Math.min(13, ...sizes));
   for (const s of ctx.seatList) {
     const sid = assign[s.key];
     if (!sid) continue;
-    const [x, y] = T(s.world);
-    const f = fitText(names.get(sid), s.fitW - 6, 13, 4);
+    const [x, y] = T(s.label);
+    const f = fitText(names.get(sid), s.fitW - 6, uni, uni);
     const lh = f.size * 1.1, y0 = y - ((f.lines.length - 1) * lh) / 2;
+    const tw = Math.max(...f.lines.map((l) => textWidth(l, f.size, true))) + 4, th = f.lines.length * lh + 2;
+    out.push(`<rect x="${r1(x - tw / 2)}" y="${r1(y - th / 2)}" width="${r1(tw)}" height="${r1(th)}" rx="2" fill="#fff" fill-opacity="0.9" pointer-events="none"/>`);
     out.push(`<text class="name" x="${r1(x)}" y="${r1(y0)}" font-size="${r1(f.size)}" text-anchor="middle" dominant-baseline="central" fill="#0f172a">${f.lines.map((l, i) => `<tspan x="${r1(x)}" dy="${i ? r1(lh) : 0}">${esc(l)}</tspan>`).join('')}</text>`);
   }
   svg.innerHTML = out.join('');
