@@ -1,5 +1,6 @@
 // Datenhaltung: lokale JSON-Datei (über Tauri) bzw. localStorage im Browser, mit Rückgängig/Wiederholen.
 import { ITEM_DEFS } from './geo.js';
+import { _t } from './i18n.js';
 
 const tauri = window.__TAURI__;
 export const isApp = !!(tauri && tauri.core);
@@ -137,13 +138,13 @@ export function autoWalls(items) {
 
 function seed() {
   const d = emptyData();
-  const room = { id: uid(), name: 'Zimmer 1 (Beispiel)', width: 900, height: 750, layouts: [] };
-  room.layouts.push({ id: uid(), name: 'Unterricht', items: rowsTemplate(room) });
-  room.layouts.push({ id: uid(), name: 'Prüfung', items: examTemplate(room) });
+  const room = { id: uid(), name: _t('Zimmer 1 (Beispiel)'), width: 900, height: 750, layouts: [] };
+  room.layouts.push({ id: uid(), name: _t('Unterricht'), items: rowsTemplate(room) });
+  room.layouts.push({ id: uid(), name: _t('Prüfung'), items: examTemplate(room) });
   d.rooms.push(room);
   const names = ['Anna Meier', 'Ben Schmid', 'Chiara Rossi', 'David Keller', 'Elias Brunner', 'Fatima Hoxha', 'Gian Frei', 'Hanna Weber', 'Ivo Lang', 'Jana Peter', 'Kai Thaler', 'Lea Vogel', 'Mia Zürcher', 'Noah Arnold'];
-  const cls = { id: uid(), name: 'Beispielklasse', students: names.map((name) => ({ id: uid(), name })) };
+  const cls = { id: uid(), name: _t('Beispielklasse'), students: names.map((name) => ({ id: uid(), name })) };
   d.classes.push(cls);
-  d.plans.push({ id: uid(), name: 'Beispiel-Sitzplan', classId: cls.id, roomId: room.id, layoutId: room.layouts[0].id, assign: {}, created: new Date().toISOString() });
+  d.plans.push({ id: uid(), name: _t('Beispiel-Sitzplan'), classId: cls.id, roomId: room.id, layoutId: room.layouts[0].id, assign: {}, created: new Date().toISOString() });
   return d;
 }
